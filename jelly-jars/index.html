@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Jelly Jars</title>
+  <!-- YouTube Playables SDK: MUST load before any game code -->
+  <script src="https://www.youtube.com/game_api/v1"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- Only used when testing locally: stands in for a real YouTube ad -->
+  <div id="fake-ad" hidden>
+    <div class="fake-ad-box">
+      <div id="fake-ad-title">Ad</div>
+      <div class="fake-ad-note">Local test only. On YouTube a real ad shows here.</div>
+      <div id="fake-ad-count">2</div>
+    </div>
+  </div>
+
+  <script src="sdk.js"></script>
+  <script src="puzzle.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Build output (make it again with Compress-Archive, see README)
+dist/
+
+# Local editor / app settings
+.claude/

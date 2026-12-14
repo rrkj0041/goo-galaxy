@@ -1,6 +1,7 @@
-// Jelly Jars — a color-sort puzzle for YouTube Playables.
-// Tap a jar to pick up the top jelly, tap another jar to drop it.
-// A jelly can only go on the same color or into an empty jar. One color per jar wins.
+// Goo Galaxy — a color-sort puzzle for YouTube Playables.
+// Tap a pod to pick up the top goo, tap another pod to pour it.
+// Goo can only go on the same color or into an empty pod. One color per pod wins.
+// (In the code a pod is called a "jar" and a goo blob a "jelly".)
 (() => {
   'use strict';
 
@@ -11,24 +12,40 @@
   const INTERSTITIAL_EVERY = 2;  // show an interstitial after every N completed levels
   const SAVE_VERSION = 1;
 
-  // One color per jelly type; needs at least Puzzle.MAX_COLORS entries.
-  const COLORS = ['#ff4d6d', '#ffb703', '#3a86ff', '#2ec4b6', '#9b5de5',
-                  '#fb5607', '#80ed99', '#ff70d8', '#adb5bd', '#8d6e63'];
+  const GAME_NAME = 'Goo Galaxy';
+
+  // Theme. One color per goo type; needs at least Puzzle.MAX_COLORS entries.
+  const COLORS = ['#ff3cac', '#ffd60a', '#1e90ff', '#00f5d4', '#b15cff',
+                  '#ff7b00', '#7cff6b', '#ff3b3b', '#c0c8d8', '#a0522d'];
+  const THEME = {
+    skyInner: '#1a1f5c', skyOuter: '#02030a',
+    accent: '#00f5d4',        // selection, hints, finished pods
+    gold: '#ffd60a',          // titles
+    panel: '#141a4a',
+    rewardButton: 'rgba(177,92,255,0.45)',
+    nextButton: '#b15cff',
+  };
+
+  // Fixed star field (same every time), drawn behind the pods.
+  const STARS = Array.from({ length: 90 }, (_, i) => {
+    const r = (n) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
+    return { x: r(1), y: r(2), s: 0.6 + r(3) * 1.6, p: r(4) * Math.PI * 2 };
+  });
 
   // ---------- Text (English + Hindi) ----------
   const STRINGS = {
     en: {
-      level: 'Level', undo: 'Undo', restart: 'Restart', addJar: '+ Jar',
+      level: 'Level', undo: 'Undo', restart: 'Restart', addJar: '+ Pod',
       complete: 'Level complete!', next: 'Next', loading: 'Loading…',
-      hint: 'Tap a jar, then tap where to drop. One color per jar!',
-      noMoves: 'No moves left. Try Undo or + Jar', jarUsed: 'Extra jar already used',
+      hint: 'Tap a pod, then tap where to pour. One color per pod!',
+      noMoves: 'No moves left. Try Undo or + Pod', jarUsed: 'Extra pod already used',
       adFailed: 'No ad available right now', moves: 'Moves',
     },
     hi: {
-      level: 'लेवल', undo: 'वापस', restart: 'फिर से', addJar: '+ जार',
+      level: 'लेवल', undo: 'वापस', restart: 'फिर से', addJar: '+ पॉड',
       complete: 'लेवल पूरा!', next: 'आगे', loading: 'लोड हो रहा है…',
-      hint: 'जार पर टैप करो, फिर जहाँ डालना है वहाँ। हर जार में एक रंग!',
-      noMoves: 'कोई चाल नहीं बची। वापस या + जार आज़माओ', jarUsed: 'अतिरिक्त जार इस्तेमाल हो चुका',
+      hint: 'पॉड पर टैप करो, फिर जहाँ डालना है वहाँ। हर पॉड में एक रंग!',
+      noMoves: 'कोई चाल नहीं बची। वापस या + पॉड आज़माओ', jarUsed: 'अतिरिक्त पॉड इस्तेमाल हो चुका',
       adFailed: 'अभी कोई ऐड उपलब्ध नहीं', moves: 'चालें',
     },
   };
@@ -283,7 +300,7 @@
 
   async function onAddJar() {
     if (S.extraJarUsed) { toast(T.jarUsed); return; }
-    const ok = await withAd(() => YT.showRewarded('extra-jar'));
+    const ok = await withAd(() => YT.showRewarded('extra-pod'));
     if (!ok) { toast(T.adFailed); return; }
     S.extraJarUsed = true;
     S.jars.push([]);
@@ -329,19 +346,33 @@
   }
 
   function drawBackground() {
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#2b1d6b');
-    g.addColorStop(1, '#130c33');
+    const g = ctx.createRadialGradient(W / 2, H * 0.4, 0, W / 2, H * 0.4, Math.max(W, H) * 0.8);
+    g.addColorStop(0, THEME.skyInner);
+    g.addColorStop(1, THEME.skyOuter);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ffffff';
+    for (const st of STARS) {
+      ctx.globalAlpha = 0.35 + 0.45 * Math.sin(S.time * 1.5 + st.p) ** 2;
+      ctx.beginPath();
+      ctx.arc(st.x * W, st.y * H, st.s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
 
-  // Small white symbol on each color so color-blind players can still play.
+  function isLight(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 170;
+  }
+
+  // Small symbol on each color so color-blind players can still play.
   function drawGlyph(c, x, y, r) {
     const s = r * 0.32;
+    const ink = isLight(COLORS[c]) ? 'rgba(10,12,40,0.75)' : 'rgba(255,255,255,0.85)';
     ctx.save();
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillStyle = ink;
+    ctx.strokeStyle = ink;
     ctx.lineWidth = Math.max(1.5, r * 0.11);
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -385,16 +416,20 @@
     const hidden = new Set(S.anims.map((a) => `${a.jar}:${a.slot}`));
     S.layout.jars.forEach((j, i) => {
       const done = isUniformFull(S.jars[i]);
-      // glass
-      roundRect(j.x, j.y, j.w, j.h, j.w * 0.28);
-      ctx.fillStyle = done ? 'rgba(128,237,153,0.16)' : 'rgba(255,255,255,0.08)';
+      // glass pod, glowing when selected or finished
+      const glow = i === S.sel || done;
+      roundRect(j.x, j.y, j.w, j.h, j.w * 0.48);
+      ctx.fillStyle = done ? 'rgba(0,245,212,0.14)' : 'rgba(140,170,255,0.10)';
       ctx.fill();
+      ctx.save();
+      if (glow) { ctx.shadowColor = THEME.accent; ctx.shadowBlur = r * 0.9; }
       ctx.lineWidth = Math.max(2, r * 0.12);
-      ctx.strokeStyle = i === S.sel ? '#ffe066' : done ? '#80ed99' : 'rgba(255,255,255,0.55)';
+      ctx.strokeStyle = glow ? THEME.accent : 'rgba(170,190,255,0.55)';
       ctx.stroke();
-      // rim
-      ctx.fillStyle = 'rgba(255,255,255,0.35)';
-      roundRect(j.x - r * 0.15, j.y - r * 0.15, j.w + r * 0.3, r * 0.35, r * 0.15);
+      ctx.restore();
+      // shine on the glass
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      roundRect(j.x + j.w * 0.14, j.y + j.h * 0.08, j.w * 0.12, j.h * 0.55, j.w * 0.06);
       ctx.fill();
 
       const jar = S.jars[i];
@@ -443,7 +478,7 @@
     drawText(`${T.level} ${S.won ? S.level - 1 : S.level}`, W / 2, H * 0.06, titleSize);
     drawText(`${T.moves}: ${S.moves}`, W / 2, H * 0.06 + titleSize * 0.95, Math.min(15, W * 0.04), 'rgba(255,255,255,0.6)', 500);
     if (S.level <= 2 && !S.won) {
-      drawText(T.hint, W / 2, H * 0.135, Math.min(14, W * 0.036), '#ffe066', 500);
+      drawText(T.hint, W / 2, H * 0.135, Math.min(14, W * 0.036), THEME.accent, 500);
     }
 
     if (S.won) return;
@@ -454,23 +489,27 @@
     addButton(undoLabel, x0, y, bw, bh, onUndo, { disabled: !S.history.length });
     addButton(`⟳ ${T.restart}`, x0 + bw + gap, y, bw, bh, onRestart);
     addButton(`▶ ${T.addJar}`, x0 + (bw + gap) * 2, y, bw, bh, onAddJar,
-      { disabled: S.extraJarUsed, color: 'rgba(255,183,3,0.35)' });
+      { disabled: S.extraJarUsed, color: THEME.rewardButton });
   }
 
   function drawWin() {
     if (!S.won) return;
-    ctx.fillStyle = 'rgba(10,6,30,0.55)';
+    ctx.fillStyle = 'rgba(2,3,10,0.6)';
     ctx.fillRect(0, 0, W, H);
     const pw = Math.min(320, W * 0.85), ph = 200;
     const px = (W - pw) / 2, py = H * 0.38 - ph / 2;
     roundRect(px, py, pw, ph, 24);
-    ctx.fillStyle = '#2e2275';
+    ctx.fillStyle = THEME.panel;
     ctx.fill();
-    ctx.strokeStyle = '#ffe066';
+    ctx.save();
+    ctx.shadowColor = THEME.accent;
+    ctx.shadowBlur = 18;
+    ctx.strokeStyle = THEME.accent;
     ctx.lineWidth = 3;
     ctx.stroke();
-    drawText(T.complete, W / 2, py + 60, Math.min(30, pw * 0.1), '#ffe066');
-    addButton(`${T.next} ▶`, W / 2 - 80, py + 115, 160, 56, onNext, { color: '#3a86ff' });
+    ctx.restore();
+    drawText(T.complete, W / 2, py + 60, Math.min(30, pw * 0.1), THEME.gold);
+    addButton(`${T.next} ▶`, W / 2 - 80, py + 115, 160, 56, onNext, { color: THEME.nextButton });
   }
 
   function drawParticles(dt) {
@@ -500,7 +539,7 @@
 
   function drawLoading() {
     drawBackground();
-    drawText('Jelly Jars', W / 2, H * 0.42, Math.min(44, W * 0.11), '#ffe066');
+    drawText(GAME_NAME, W / 2, H * 0.42, Math.min(44, W * 0.11), THEME.gold);
     drawText(T.loading, W / 2, H * 0.52, 18, 'rgba(255,255,255,0.75)', 500);
   }
 

@@ -1,4 +1,4 @@
-// Pure puzzle rules for Jelly Jars (no drawing, no SDK).
+// Pure puzzle rules for Goo Galaxy (no drawing, no SDK).
 // Kept separate so it can be tested with Node: node tools/test-levels.js
 'use strict';
 

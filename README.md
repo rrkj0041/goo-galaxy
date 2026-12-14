@@ -1,7 +1,12 @@
-# Jelly Jars: aapka pehla YouTube Playables game
+# Goo Galaxy: aapka pehla YouTube Playables game
 
-Ek color-sort puzzle game. Jar par tap karo, phir doosre jar par tap karke jelly wahan daalo.
-Jelly sirf same color ke upar ya khaali jar mein ja sakti hai. Har jar mein ek hi rang hone par level jeet jaate ho.
+Space theme wala color-sort puzzle. Kaanch ke pod par tap karo, phir doosre pod par tap karke goo wahan daalo.
+Goo sirf same color ke upar ya khaali pod mein ja sakti hai. Har pod mein ek hi rang hone par level jeet jaate ho.
+
+**Online khelo:** https://rrkj0041.github.io/jelly-jars/
+
+Naam, rang aur background badalne ke liye `jelly-jars/game.js` mein `GAME_NAME`, `COLORS` aur `THEME` dekho.
+(Folder aur repo ka naam `jelly-jars` hi rakha hai, taaki online link na badle.)
 
 ## Files
 

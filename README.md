@@ -3,22 +3,20 @@
 Space theme wala color-sort puzzle. Kaanch ke pod par tap karo, phir doosre pod par tap karke goo wahan daalo.
 Goo sirf same color ke upar ya khaali pod mein ja sakti hai. Har pod mein ek hi rang hone par level jeet jaate ho.
 
-**Online khelo:** https://rrkj0041.github.io/jelly-jars/
+**Online khelo:** https://rrkj0041.github.io/goo-galaxy/
 
-Naam, rang aur background badalne ke liye `jelly-jars/game.js` mein `GAME_NAME`, `COLORS` aur `THEME` dekho.
-(Folder aur repo ka naam `jelly-jars` hi rakha hai, taaki online link na badle.)
-
+Naam, rang aur background badalne ke liye `goo-galaxy/game.js` mein `GAME_NAME`, `COLORS` aur `THEME` dekho.
 ## Files
 
 | File | Kya karti hai |
 |---|---|
-| `jelly-jars/index.html` | Game ka entry point. YouTube SDK sabse pehle load hota hai |
-| `jelly-jars/sdk.js` | YouTube Playables SDK ka wrapper (save, ads, pause, audio, language) |
-| `jelly-jars/puzzle.js` | Game ke rules aur level generator (har level solve hone ki guarantee) |
-| `jelly-jars/game.js` | Drawing, touch, sound, buttons, win screen |
-| `jelly-jars/style.css` | Page style |
+| `goo-galaxy/index.html` | Game ka entry point. YouTube SDK sabse pehle load hota hai |
+| `goo-galaxy/sdk.js` | YouTube Playables SDK ka wrapper (save, ads, pause, audio, language) |
+| `goo-galaxy/puzzle.js` | Game ke rules aur level generator (har level solve hone ki guarantee) |
+| `goo-galaxy/game.js` | Drawing, touch, sound, buttons, win screen |
+| `goo-galaxy/style.css` | Page style |
 | `tools/test-levels.js` | Check karta hai ki levels solve hote hain (zip mein nahi jaata) |
-| `dist/jelly-jars.zip` | Developer Portal par upload karne wala zip |
+| `dist/goo-galaxy.zip` | Developer Portal par upload karne wala zip |
 
 ## Local chalana
 
@@ -26,7 +24,7 @@ Naam, rang aur background badalne ke liye `jelly-jars/game.js` mein `GAME_NAME`,
 python -m http.server 8765
 ```
 
-Phir browser mein kholo: http://localhost:8765/jelly-jars/
+Phir browser mein kholo: http://localhost:8765/goo-galaxy/
 
 Testing shortcuts (sirf local par chalte hain, YouTube par ignore ho jaate hain):
 - `?level=22`: seedha level 22 khulega
@@ -60,15 +58,15 @@ node tools/test-levels.js 100
 
 1. **Game ko apna banao:** naam, rang (`COLORS` in `game.js`), background, sounds.
    Mushkil kitni tez badhe ye `colorsForLevel()` in `puzzle.js` mein badlo.
-2. **Phone par khelke dekho:** same Wi-Fi par phone se `http://<aapke-PC-ka-IP>:8765/jelly-jars/` kholo.
+2. **Phone par khelke dekho:** same Wi-Fi par phone se `http://<aapke-PC-ka-IP>:8765/goo-galaxy/` kholo.
    (Server ko `--bind 0.0.0.0` ke saath chalana padega.)
 3. **Thumbnails banao:** Developer Portal har aspect ratio ka thumbnail maangta hai (design requirements dekho).
 4. **Publish karo:** YouTube ka interest form bharo, ya Mediacube/Playgama jaise publisher ke through.
-   `dist/jelly-jars.zip` upload karo, entry point `index.html` chuno.
+   `dist/goo-galaxy.zip` upload karo, entry point `index.html` chuno.
 5. **Upload se pehle:** Playables Test Suite chalao aur IARC age rating lo (Portal ke andar free hai).
 
 ## Naya zip banana (code badalne ke baad)
 
 ```powershell
-Compress-Archive -Path jelly-jars\* -DestinationPath dist\jelly-jars.zip -Force
+Compress-Archive -Path goo-galaxy\* -DestinationPath dist\goo-galaxy.zip -Force
 ```

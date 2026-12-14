@@ -3,7 +3,7 @@
 // Run: node tools/test-levels.js 60
 'use strict';
 const path = require('path');
-const P = require(path.join(__dirname, '..', 'jelly-jars', 'puzzle.js'));
+const P = require(path.join(__dirname, '..', 'goo-galaxy', 'puzzle.js'));
 
 const N = parseInt(process.argv[2] || '60', 10);
 let failures = 0, slowest = 0, slowestLevel = 0;

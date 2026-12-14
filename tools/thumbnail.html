@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Goo Galaxy thumbnail</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #02030a; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Draws a Goo Galaxy thumbnail that fills the window, at any aspect ratio.
+// No text or logos (Playables metadata rule). Used by tools/make-thumbnails.ps1.
+'use strict';
+
+// Same look as the game (goo-galaxy/game.js).
+const COLORS = ['#ff3cac', '#ffd60a', '#1e90ff', '#00f5d4', '#b15cff',
+                '#ff7b00', '#7cff6b', '#ff3b3b', '#c0c8d8', '#a0522d'];
+const ACCENT = '#00f5d4';
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+// Exact size from ?w=&h= (used by the export script), else the window size.
+const params = new URLSearchParams(location.search);
+const W = parseInt(params.get('w'), 10) || window.innerWidth;
+const H = parseInt(params.get('h'), 10) || window.innerHeight;
+canvas.width = W; canvas.height = H;
+const U = Math.min(W, H);
+
+function rand(seed) {
+  return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v) => Math.max(0, Math.min(255, Math.round(v + v * amt)));
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+
+function isLight(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 170;
+}
+
+// ---------- Space ----------
+function drawSpace() {
+  const g = ctx.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, Math.max(W, H) * 0.8);
+  g.addColorStop(0, '#1a1f5c');
+  g.addColorStop(1, '#02030a');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // nebula clouds
+  const clouds = [
+    [0.18, 0.22, 0.45, 'rgba(177,92,255,0.28)'],
+    [0.85, 0.78, 0.5, 'rgba(255,60,172,0.22)'],
+    [0.75, 0.15, 0.35, 'rgba(0,245,212,0.14)'],
+  ];
+  for (const [x, y, r, c] of clouds) {
+    const ng = ctx.createRadialGradient(x * W, y * H, 0, x * W, y * H, r * Math.max(W, H));
+    ng.addColorStop(0, c);
+    ng.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = ng;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // stars
+  const rnd = rand(42);
+  const count = Math.round((W * H) / 9000);
+  for (let i = 0; i < count; i++) {
+    const x = rnd() * W, y = rnd() * H, s = (0.4 + rnd() * 1.6) * U / 900;
+    ctx.globalAlpha = 0.3 + rnd() * 0.7;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(x, y, s, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawPlanet(x, y, r) {
+  ctx.save();
+  // ring behind
+  ctx.strokeStyle = 'rgba(255,214,10,0.35)';
+  ctx.lineWidth = r * 0.12;
+  ctx.beginPath();
+  ctx.ellipse(x, y, r * 1.8, r * 0.45, -0.35, Math.PI, Math.PI * 2);
+  ctx.stroke();
+  // body
+  const g = ctx.createRadialGradient(x - r * 0.4, y - r * 0.4, r * 0.1, x, y, r);
+  g.addColorStop(0, '#ffb3e1');
+  g.addColorStop(0.5, '#b15cff');
+  g.addColorStop(1, '#3a1670');
+  ctx.fillStyle = g;
+  ctx.shadowColor = '#b15cff';
+  ctx.shadowBlur = r * 0.6;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  // ring in front
+  ctx.beginPath();
+  ctx.ellipse(x, y, r * 1.8, r * 0.45, -0.35, 0, Math.PI);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function sparkle(x, y, s, color) {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = s * 2;
+  ctx.beginPath();
+  ctx.moveTo(x, y - s);
+  ctx.quadraticCurveTo(x, y, x + s, y);
+  ctx.quadraticCurveTo(x, y, x, y + s);
+  ctx.quadraticCurveTo(x, y, x - s, y);
+  ctx.quadraticCurveTo(x, y, x, y - s);
+  ctx.fill();
+  ctx.restore();
+}
+
+// ---------- Goo and pods (same style as the game) ----------
+function drawGlyph(c, x, y, r) {
+  const s = r * 0.32;
+  const ink = isLight(COLORS[c]) ? 'rgba(10,12,40,0.75)' : 'rgba(255,255,255,0.85)';
+  ctx.save();
+  ctx.fillStyle = ink;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = Math.max(1.5, r * 0.11);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  switch (c) {
+    case 0: ctx.arc(x, y, s * 0.7, 0, Math.PI * 2); ctx.fill(); break;
+    case 1: ctx.moveTo(x, y - s); ctx.lineTo(x + s, y + s * 0.8); ctx.lineTo(x - s, y + s * 0.8); ctx.closePath(); ctx.fill(); break;
+    case 2: ctx.rect(x - s * 0.8, y - s * 0.8, s * 1.6, s * 1.6); ctx.fill(); break;
+    case 3: ctx.moveTo(x, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s, y); ctx.closePath(); ctx.fill(); break;
+    case 4: ctx.arc(x, y, s * 0.8, 0, Math.PI * 2); ctx.stroke(); break;
+    case 5: ctx.moveTo(x - s, y); ctx.lineTo(x + s, y); ctx.moveTo(x, y - s); ctx.lineTo(x, y + s); ctx.stroke(); break;
+    default: ctx.arc(x, y, s * 0.6, 0, Math.PI * 2); ctx.fill(); break;
+  }
+  ctx.restore();
+}
+
+function drawGoo(c, x, y, r, squash = 0) {
+  ctx.save();
+  ctx.shadowColor = COLORS[c];
+  ctx.shadowBlur = r * 0.5;
+  const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.1);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.25, COLORS[c]);
+  g.addColorStop(1, shade(COLORS[c], -0.35));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(x, y, r * 0.95 * (1 + squash * 0.1), r * 0.95 * (1 - squash * 0.1), 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  drawGlyph(c, x, y + r * 0.08, r);
+}
+
+function drawPod(x, y, w, h, glow) {
+  const r = w * 0.4;
+  roundRect(x, y, w, h, w * 0.48);
+  ctx.fillStyle = glow ? 'rgba(0,245,212,0.14)' : 'rgba(140,170,255,0.10)';
+  ctx.fill();
+  ctx.save();
+  if (glow) { ctx.shadowColor = ACCENT; ctx.shadowBlur = r * 1.2; }
+  ctx.lineWidth = Math.max(2, r * 0.12);
+  ctx.strokeStyle = glow ? ACCENT : 'rgba(170,190,255,0.6)';
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  roundRect(x + w * 0.14, y + h * 0.08, w * 0.12, h * 0.55, w * 0.06);
+  ctx.fill();
+}
+
+// ---------- Scene ----------
+// Pods listed bottom to top. Pod 1 is finished, pod 2 is "picked up".
+const PODS = [[0, 1, 0, 2], [3, 3, 3, 3], [1, 2, 4, 5], [4, 0, 2, 4], [2, 1, 4], [5, 5, 5]];
+
+function main() {
+  drawSpace();
+
+  const aspect = W / H;
+  const rows = aspect < 0.8 ? 2 : 1;
+  const n = aspect >= 1.5 ? 6 : 5;
+  const pods = rows === 2 ? PODS : PODS.slice(0, n);
+  const perRow = Math.ceil(pods.length / rows);
+
+  const pw = Math.min((0.8 * W) / (1.6 * perRow - 0.6), (0.52 * H) / (rows * 3.56 + (rows - 1) * 1.4));
+  const ph = pw * 3.56;
+  const r = pw * 0.4;
+  const gap = pw * 0.6;
+  const totalH = rows * ph + (rows - 1) * pw * 1.4;
+  let y = (H - totalH) / 2 + pw * 0.9;
+
+  drawPlanet(W * (aspect >= 1 ? 0.9 : 0.8), H * (aspect >= 1 ? 0.14 : 0.09), U * 0.07);
+
+  const pos = [];
+  let idx = 0;
+  for (let row = 0; row < rows; row++) {
+    const cnt = Math.min(perRow, pods.length - idx);
+    const rowW = cnt * pw + (cnt - 1) * gap;
+    let x = (W - rowW) / 2;
+    for (let i = 0; i < cnt; i++) { pos.push({ x, y }); x += pw + gap; idx++; }
+    y += ph + pw * 1.4;
+  }
+
+  pods.forEach((pod, i) => {
+    const p = pos[i];
+    const done = pod.length === 4 && pod.every((c) => c === pod[0]);
+    drawPod(p.x, p.y, pw, ph, done || i === 2);
+    pod.forEach((c, k) => {
+      let gx = p.x + pw / 2;
+      let gy = p.y + ph - r * 0.45 - r - k * r * 2;
+      if (i === 2 && k === pod.length - 1) gy = p.y - r * 1.5; // lifted goo
+      drawGoo(c, gx, gy, r);
+    });
+    if (done) {
+      sparkle(p.x - r * 0.4, p.y + r * 0.6, r * 0.45, '#ffffff');
+      sparkle(p.x + pw + r * 0.3, p.y + ph * 0.45, r * 0.3, ACCENT);
+    }
+  });
+
+  // A goo blob flying from pod 3 toward pod 4, with a dotted trail.
+  const a = pos[3], b = pos[4];
+  const sx = a.x + pw / 2, sy = a.y - r * 0.5;
+  const ex = b.x + pw / 2, ey = b.y + ph - r * 0.45 - r - 3 * r * 2;
+  for (let t = 0.1; t < 0.55; t += 0.09) {
+    const tx = sx + (ex - sx) * t;
+    const ty = sy + (ey - sy) * t - Math.sin(Math.PI * t) * r * 2;
+    ctx.globalAlpha = 0.25 + t;
+    ctx.fillStyle = COLORS[4];
+    ctx.beginPath();
+    ctx.arc(tx, ty, r * 0.18 * (0.5 + t), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  const t = 0.62;
+  drawGoo(4, sx + (ex - sx) * t, sy + (ey - sy) * t - Math.sin(Math.PI * t) * r * 2, r, 0.8);
+
+  // extra sparkles in the sky
+  const rnd = rand(7);
+  for (let i = 0; i < 6; i++) {
+    sparkle(rnd() * W, rnd() * H * 0.25 + (rnd() < 0.5 ? 0 : H * 0.75), U * (0.008 + rnd() * 0.01), i % 2 ? '#ffd60a' : '#ffffff');
+  }
+}
+
+main();
+</script>
+</body>
+</html>

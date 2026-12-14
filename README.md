@@ -65,6 +65,18 @@ node tools/test-levels.js 100
    `dist/goo-galaxy.zip` upload karo, entry point `index.html` chuno.
 5. **Upload se pehle:** Playables Test Suite chalao aur IARC age rating lo (Portal ke andar free hai).
 
+## Thumbnails
+
+`thumbnails/` folder mein 5 size ke PNG hain: 16:9 (1920x1080), 9:16 (1080x1920), 1:1 (1080x1080),
+4:3 (1440x1080) aur 3:4 (1080x1440). YouTube ke rule ke hisaab se inpar koi text ya logo nahi hai.
+Portal jo ratio maange, wahi file upload karo.
+
+Design badalna ho to `tools/thumbnail.html` edit karo, phir server chala ke dobara banao:
+
+```powershell
+.\tools\make-thumbnails.ps1
+```
+
 ## Naya zip banana (code badalne ke baad)
 
 ```powershell
